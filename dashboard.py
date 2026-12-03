@@ -350,6 +350,36 @@ DESCRIPCION_PLATAFORMAS = """
 """
 
 
+# Función del Gráfico 10 (del notebook)
+def grafica_radar(df):
+    datos = df.dropna(subset=["Efecto de la música"])
+    promedios = datos.groupby("Efecto de la música")[PADECIMIENTOS].mean()
+    n = datos["Efecto de la música"].value_counts()
+    fig = go.Figure()
+    for efecto in ["Mejora", "Sin efecto", "Empeora"]:
+        valores = promedios.loc[efecto].tolist()
+        fig.add_trace(go.Scatterpolar(
+            r=valores + valores[:1], theta=PADECIMIENTOS + PADECIMIENTOS[:1],
+            name=f"{efecto} ({n[efecto]} personas)", fill="toself", opacity=0.55,
+            line=dict(color=TRIADICO[efecto], width=2),
+            hovertemplate=f"{efecto}<br>" + "%{theta}: %{r:.1f}<extra></extra>",
+        ))
+    fig.update_layout(
+        title="Perfil promedio de salud mental según el efecto que reportan de la música",
+        polar=dict(radialaxis=dict(range=[0, 10], dtick=2, angle=45, tickfont=dict(size=10))),
+        legend=dict(title="La música...", orientation="h", y=-0.12),
+        height=600,
+    )
+    return fig
+
+
+# Descripción correspondiente al Gráfico 10
+DESCRIPCION_RADAR = """
+**Observaciones:** Promedio de los cuatro padecimientos para cada grupo: quienes dicen que la música les ayuda, que no les cambia nada o que los empeora. Usa los mismos colores del gráfico 3.
+
+**Conclusión:** Las 17 personas que dicen que la música las empeora tienen los promedios más altos en los cuatro padecimientos, sobre todo en depresión (7.2, contra 4.9 de quienes dicen que les ayuda). Quienes no notan efecto son los que califican más bajo su ansiedad (5.1). El grupo de "empeora" es muy pequeño, pero es el que más se separa del resto.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -362,6 +392,7 @@ TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al
 TITULO_GRAFICO_7 = "Músicos y no músicos: cómo califican cada padecimiento"
 TITULO_GRAFICO_8 = "Qué tan seguido escuchan cada género"
 TITULO_GRAFICO_9 = "Plataforma que usan y género favorito dentro de cada una"
+TITULO_GRAFICO_10 = "Perfil promedio de salud mental según el efecto que reportan de la música"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -379,6 +410,7 @@ app.layout = html.Div([
             TITULO_GRAFICO_7,
             TITULO_GRAFICO_8,
             TITULO_GRAFICO_9,
+            TITULO_GRAFICO_10,
         ],
         value=TITULO_GRAFICO_1,
         clearable=False,
@@ -412,6 +444,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_frecuencia(df), DESCRIPCION_FRECUENCIA
     if grafico_seleccionado == TITULO_GRAFICO_9:
         return grafica_plataformas(df), DESCRIPCION_PLATAFORMAS
+    if grafico_seleccionado == TITULO_GRAFICO_10:
+        return grafica_radar(df), DESCRIPCION_RADAR
     return go.Figure(), ""
 
 

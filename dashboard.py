@@ -56,7 +56,9 @@ df = cargar_datos()
 
 # 2. Esquemas de color y plantilla de Plotly (del notebook)
 MONO = ["#F1ECFA", "#D6C6F0", "#B49BE2", "#8E6DD0", "#6A47B5", "#4B2F8A", "#2E1B57"]
+AZUL = "#3B5BA5"
 AMBAR = "#D99A2B"
+TRIADICO = {"Mejora": "#5E9E45", "Sin efecto": AZUL, "Empeora": "#C2416E"}
 
 pio.templates["mxmh"] = go.layout.Template(
     layout=dict(
@@ -96,6 +98,7 @@ DESCRIPCION_EDAD = """
 **Conclusión:** La mediana es de 21 años y 509 de las 736 personas (69%) tienen 25 años o menos. La encuesta representa sobre todo a gente joven. Solo 73 personas tienen más de 40 años, y en el rug se ve qué tan dispersas están, así que lo que se diga de ese grupo tiene menos respaldo.
 """
 
+
 # Función del Gráfico 2 (del notebook)
 def grafica_generos(df):
     conteo = df["Género favorito"].value_counts().sort_values()
@@ -127,11 +130,38 @@ DESCRIPCION_GENEROS = """
 **Conclusión:** Rock es por mucho el favorito (188 personas, 26%), seguido de Pop (114) y Metal (88). Entre los tres suman el 53% de las respuestas. Latina (3), Gospel (6) y Lofi (10) casi no aparecen, así que en los siguientes gráficos esos grupos se toman con cuidado.
 """
 
+
+# Función del Gráfico 3 (del notebook)
+def grafica_efecto(df):
+    conteo = df["Efecto de la música"].value_counts().reindex(["Mejora", "Sin efecto", "Empeora"])
+    fig = go.Figure(go.Pie(
+        labels=conteo.index, values=conteo.values, hole=0.58, sort=False,
+        marker=dict(colors=[TRIADICO[k] for k in conteo.index], line=dict(color="white", width=2)),
+        texttemplate="%{label}<br>%{percent:.1%}", textposition="outside",
+        hovertemplate="%{label}<br>Personas: %{value}<br>%{percent:.1%}<extra></extra>",
+    ))
+    pct = conteo["Mejora"] / conteo.sum()
+    fig.add_annotation(
+        text=f"<b>{pct:.1%}</b><br>dice que la música<br>le ayuda", showarrow=False,
+        font=dict(size=16, color=TRIADICO["Mejora"]),
+    )
+    fig.update_layout(title="¿Cómo sienten que la música afecta su salud mental?", showlegend=False)
+    return fig
+
+
+# Descripción correspondiente al Gráfico 3
+DESCRIPCION_EFECTO = """
+**Observaciones:** Proporción de personas que dicen que la música mejora, no cambia o empeora su salud mental. Se usa el esquema triádico: cada respuesta tiene un tono bien distinto.
+
+**Conclusión:** 542 personas (74.5%) dicen que la música les ayuda y solo 17 (2.3%) dicen que las empeora. Casi una de cada cuatro no nota ningún efecto. Para la mayoría de quienes respondieron, la música es algo positivo. Ocho personas no contestaron esta pregunta.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
 TITULO_GRAFICO_1 = "Edad de las personas que respondieron la encuesta"
 TITULO_GRAFICO_2 = "Género favorito de cada persona"
+TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -139,7 +169,7 @@ app.layout = html.Div([
     html.H5("Hyrum Reyes Jimenez | A01711914"),
     dcc.Dropdown(
         id="graphs",
-        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2],
+        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2, TITULO_GRAFICO_3],
         value=TITULO_GRAFICO_1,
         clearable=False,
     ),
@@ -158,6 +188,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_edad(df), DESCRIPCION_EDAD
     if grafico_seleccionado == TITULO_GRAFICO_2:
         return grafica_generos(df), DESCRIPCION_GENEROS
+    if grafico_seleccionado == TITULO_GRAFICO_3:
+        return grafica_efecto(df), DESCRIPCION_EFECTO
     return go.Figure(), ""
 
 

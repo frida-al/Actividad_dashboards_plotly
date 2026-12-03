@@ -96,10 +96,42 @@ DESCRIPCION_EDAD = """
 **Conclusión:** La mediana es de 21 años y 509 de las 736 personas (69%) tienen 25 años o menos. La encuesta representa sobre todo a gente joven. Solo 73 personas tienen más de 40 años, y en el rug se ve qué tan dispersas están, así que lo que se diga de ese grupo tiene menos respaldo.
 """
 
+# Función del Gráfico 2 (del notebook)
+def grafica_generos(df):
+    conteo = df["Género favorito"].value_counts().sort_values()
+    datos = conteo.rename("Personas").reset_index()
+    datos["Porcentaje"] = datos["Personas"] / datos["Personas"].sum()
+    fig = px.bar(
+        datos, x="Personas", y="Género favorito", orientation="h", text="Personas",
+        color="Personas", color_continuous_scale=MONO[1:], custom_data=["Porcentaje"],
+        title="Género favorito de cada persona",
+    )
+    fig.update_traces(
+        textposition="outside",
+        hovertemplate="%{y}<br>Personas: %{x}<br>%{customdata[0]:.1%} del total<extra></extra>",
+    )
+    top = datos.iloc[-1]
+    fig.add_annotation(
+        xref="paper", yref="paper", x=0.98, y=0.06, xanchor="right",
+        text=f"{top['Género favorito']} es el favorito de {top['Porcentaje']:.0%} de las personas",
+        showarrow=False, font=dict(color=MONO[5], size=14),
+    )
+    fig.update_layout(coloraxis_showscale=False, yaxis_title=None, xaxis_title="Personas", height=560)
+    return fig
+
+
+# Descripción correspondiente al Gráfico 2
+DESCRIPCION_GENEROS = """
+**Observaciones:** Cuántas personas eligieron cada género como su favorito, de mayor a menor. El color va de claro a oscuro según el número de personas (esquema monocromático).
+
+**Conclusión:** Rock es por mucho el favorito (188 personas, 26%), seguido de Pop (114) y Metal (88). Entre los tres suman el 53% de las respuestas. Latina (3), Gospel (6) y Lofi (10) casi no aparecen, así que en los siguientes gráficos esos grupos se toman con cuidado.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
 TITULO_GRAFICO_1 = "Edad de las personas que respondieron la encuesta"
+TITULO_GRAFICO_2 = "Género favorito de cada persona"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -107,7 +139,7 @@ app.layout = html.Div([
     html.H5("Hyrum Reyes Jimenez | A01711914"),
     dcc.Dropdown(
         id="graphs",
-        options=[TITULO_GRAFICO_1],
+        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2],
         value=TITULO_GRAFICO_1,
         clearable=False,
     ),
@@ -124,6 +156,8 @@ app.layout = html.Div([
 def actualizar_dashboard(grafico_seleccionado):
     if grafico_seleccionado == TITULO_GRAFICO_1:
         return grafica_edad(df), DESCRIPCION_EDAD
+    if grafico_seleccionado == TITULO_GRAFICO_2:
+        return grafica_generos(df), DESCRIPCION_GENEROS
     return go.Figure(), ""
 
 

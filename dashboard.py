@@ -63,6 +63,16 @@ TRIADICO = {"Mejora": "#5E9E45", "Sin efecto": AZUL, "Empeora": "#C2416E"}
 ANALOGO = {"Ansiedad": "#2B8CBE", "Depresión": "#3B5BA5", "Insomnio": "#6248B0", "TOC": "#9145A8"}
 PADECIMIENTOS = ["Ansiedad", "Depresión", "Insomnio", "TOC"]
 
+
+def rueda(n, inicio=0, saturacion=0.55, luminosidad=0.52):
+    colores = []
+    for i in range(n):
+        h = ((inicio + i * (360 / n)) % 360) / 360.0
+        r, g, b = colorsys.hls_to_rgb(h, luminosidad, saturacion)
+        colores.append(f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}")
+    return colores
+
+
 pio.templates["mxmh"] = go.layout.Template(
     layout=dict(
         font=dict(family="Arial", size=13, color="#2B2B2B"),
@@ -277,6 +287,7 @@ DESCRIPCION_MUSICOS = """
 **Conclusión:** Las diferencias van de 0.0 a 0.2 puntos en los cuatro padecimientos y las formas de los violines casi se enciman. En esta encuesta, tocar un instrumento no se asocia con calificar distinto la salud mental. Hay 235 personas que tocan y 497 que no.
 """
 
+
 # Función del Gráfico 8 (del notebook)
 def grafica_frecuencia(df):
     orden = ["Nunca", "Rara vez", "A veces", "Muy seguido"]
@@ -312,6 +323,33 @@ DESCRIPCION_FRECUENCIA = """
 **Conclusión:** Rock y Pop son los que más se escuchan: el 45% escucha Rock muy seguido y el 38% Pop. En el otro extremo, Gospel (73% nunca), Latina (60%) y K-pop (57%) son los que más personas nunca escuchan. Coincide con el gráfico 2: la muestra está cargada hacia rock y pop.
 """
 
+
+# Función del Gráfico 9 (del notebook)
+def grafica_plataformas(df):
+    datos = df.dropna(subset=["Plataforma", "Género favorito"])
+    plataformas = datos["Plataforma"].value_counts().index.tolist()
+    colores = dict(zip(plataformas, rueda(len(plataformas), inicio=225)))
+    fig = px.sunburst(
+        datos, path=["Plataforma", "Género favorito"], color="Plataforma",
+        color_discrete_map=colores,
+        title="Plataforma que usan y género favorito dentro de cada una",
+    )
+    fig.update_traces(
+        hovertemplate="%{label}<br>Personas: %{value}<br>%{percentParent:.0%} de %{parent}<extra></extra>",
+        insidetextorientation="radial",
+    )
+    fig.update_layout(height=620, uniformtext=dict(minsize=10, mode="hide"))
+    return fig
+
+
+# Descripción correspondiente al Gráfico 9
+DESCRIPCION_PLATAFORMAS = """
+**Observaciones:** El anillo interior es la plataforma que usa cada persona y el exterior su género favorito dentro de esa plataforma. Se puede dar clic en una plataforma para verla sola.
+
+**Conclusión:** Spotify es la plataforma de 458 personas (62%). Le siguen YouTube Music (13%) y quienes no usan streaming (10%). Rock, Pop y Metal son los favoritos en Spotify y en YouTube Music; entre quienes no usan streaming, la música de videojuegos aparece en segundo lugar. Pandora tiene solo 11 personas, con una mediana de 60 años.
+"""
+
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -323,6 +361,7 @@ TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
 TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al día"
 TITULO_GRAFICO_7 = "Músicos y no músicos: cómo califican cada padecimiento"
 TITULO_GRAFICO_8 = "Qué tan seguido escuchan cada género"
+TITULO_GRAFICO_9 = "Plataforma que usan y género favorito dentro de cada una"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -339,6 +378,7 @@ app.layout = html.Div([
             TITULO_GRAFICO_6,
             TITULO_GRAFICO_7,
             TITULO_GRAFICO_8,
+            TITULO_GRAFICO_9,
         ],
         value=TITULO_GRAFICO_1,
         clearable=False,
@@ -370,6 +410,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_musicos(df), DESCRIPCION_MUSICOS
     if grafico_seleccionado == TITULO_GRAFICO_8:
         return grafica_frecuencia(df), DESCRIPCION_FRECUENCIA
+    if grafico_seleccionado == TITULO_GRAFICO_9:
+        return grafica_plataformas(df), DESCRIPCION_PLATAFORMAS
     return go.Figure(), ""
 
 

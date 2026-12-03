@@ -75,16 +75,18 @@ def rueda(n, inicio=0, saturacion=0.55, luminosidad=0.52):
 
 pio.templates["mxmh"] = go.layout.Template(
     layout=dict(
-        font=dict(family="Arial", size=13, color="#2B2B2B"),
-        title=dict(x=0.02, font=dict(size=18)),
-        hoverlabel=dict(bgcolor="white", font_size=12),
+        font=dict(family="Segoe UI, Arial, sans-serif", size=13, color="#2B2B2B"),
+        title=dict(x=0.02, font=dict(size=18, color="#1F1F1F")),
+        hoverlabel=dict(bgcolor="white", font_size=12, bordercolor="#D0D0D0"),
         margin=dict(l=70, r=40, t=80, b=60),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
     )
 )
 pio.templates.default = "plotly_white+mxmh"
 
 
-# 3. Función del Gráfico 1 (del notebook)
+# 3. Funciones de gráficos y descripciones
 def grafica_edad(df):
     datos = df.dropna(subset=["Edad"])
     mediana = datos["Edad"].median()
@@ -104,7 +106,6 @@ def grafica_edad(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 1
 DESCRIPCION_EDAD = """
 **Observaciones:** Histograma con la edad de cada persona. Encima va un *rug*: cada rayita es una respuesta, así se ven las edades poco comunes que en las barras casi no se notan. La línea punteada marca la mediana.
 
@@ -112,7 +113,6 @@ DESCRIPCION_EDAD = """
 """
 
 
-# Función del Gráfico 2 (del notebook)
 def grafica_generos(df):
     conteo = df["Género favorito"].value_counts().sort_values()
     datos = conteo.rename("Personas").reset_index()
@@ -136,7 +136,6 @@ def grafica_generos(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 2
 DESCRIPCION_GENEROS = """
 **Observaciones:** Cuántas personas eligieron cada género como su favorito, de mayor a menor. El color va de claro a oscuro según el número de personas (esquema monocromático).
 
@@ -144,7 +143,6 @@ DESCRIPCION_GENEROS = """
 """
 
 
-# Función del Gráfico 3 (del notebook)
 def grafica_efecto(df):
     conteo = df["Efecto de la música"].value_counts().reindex(["Mejora", "Sin efecto", "Empeora"])
     fig = go.Figure(go.Pie(
@@ -162,7 +160,6 @@ def grafica_efecto(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 3
 DESCRIPCION_EFECTO = """
 **Observaciones:** Proporción de personas que dicen que la música mejora, no cambia o empeora su salud mental. Se usa el esquema triádico: cada respuesta tiene un tono bien distinto.
 
@@ -170,7 +167,6 @@ DESCRIPCION_EFECTO = """
 """
 
 
-# Función del Gráfico 4 (del notebook)
 def grafica_padecimientos(df):
     largo = df.melt(value_vars=PADECIMIENTOS, var_name="Padecimiento", value_name="Calificación")
     fig = px.box(
@@ -187,7 +183,6 @@ def grafica_padecimientos(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 4
 DESCRIPCION_PADECIMIENTOS = """
 **Observaciones:** Cada caja resume cómo calificaron las personas su ansiedad, depresión, insomnio y TOC del 0 al 10. La línea dentro de la caja es la mediana y la punteada el promedio. Se usa un esquema análogo porque las cuatro son variables del mismo tipo.
 
@@ -195,7 +190,6 @@ DESCRIPCION_PADECIMIENTOS = """
 """
 
 
-# Función del Gráfico 5 (del notebook)
 def grafica_heatmap(df):
     tabla = df.groupby("Género favorito")[PADECIMIENTOS].mean()
     n = df["Género favorito"].value_counts()
@@ -216,7 +210,6 @@ def grafica_heatmap(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 5
 DESCRIPCION_HEATMAP = """
 **Observaciones:** Mapa de calor con el promedio de cada padecimiento para las personas de cada género favorito. Más oscuro significa calificación más alta. Los géneros están ordenados de mayor a menor ansiedad.
 
@@ -224,7 +217,6 @@ DESCRIPCION_HEATMAP = """
 """
 
 
-# Función del Gráfico 6 (del notebook)
 def grafica_horas(df):
     rangos = pd.cut(
         df["Horas al día"], bins=[-0.01, 1, 2, 3, 5, 8, 24],
@@ -252,7 +244,6 @@ def grafica_horas(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 6
 DESCRIPCION_HORAS = """
 **Observaciones:** Promedio de cada padecimiento agrupando a las personas por cuántas horas escuchan música al día. Al pasar el cursor se ve cuántas personas hay en cada grupo.
 
@@ -260,7 +251,6 @@ DESCRIPCION_HORAS = """
 """
 
 
-# Función del Gráfico 7 (del notebook)
 def grafica_musicos(df):
     largo = df.melt(id_vars="Toca un instrumento", value_vars=PADECIMIENTOS,
                     var_name="Padecimiento", value_name="Calificación").dropna()
@@ -280,7 +270,6 @@ def grafica_musicos(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 7
 DESCRIPCION_MUSICOS = """
 **Observaciones:** Distribución de cada padecimiento separando a quienes tocan un instrumento (ámbar) de quienes no (azul), con un esquema complementario para que los dos grupos contrasten. Arriba de cada par va la diferencia de promedios (músicos menos no músicos).
 
@@ -288,7 +277,6 @@ DESCRIPCION_MUSICOS = """
 """
 
 
-# Función del Gráfico 8 (del notebook)
 def grafica_frecuencia(df):
     orden = ["Nunca", "Rara vez", "A veces", "Muy seguido"]
     filas = []
@@ -316,7 +304,6 @@ def grafica_frecuencia(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 8
 DESCRIPCION_FRECUENCIA = """
 **Observaciones:** Para cada género, qué porcentaje de las personas lo escucha nunca, rara vez, a veces o muy seguido. Es una escala ordenada, por eso va en tonos del mismo morado. Los géneros están ordenados por el porcentaje de "muy seguido".
 
@@ -324,7 +311,6 @@ DESCRIPCION_FRECUENCIA = """
 """
 
 
-# Función del Gráfico 9 (del notebook)
 def grafica_plataformas(df):
     datos = df.dropna(subset=["Plataforma", "Género favorito"])
     plataformas = datos["Plataforma"].value_counts().index.tolist()
@@ -342,7 +328,6 @@ def grafica_plataformas(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 9
 DESCRIPCION_PLATAFORMAS = """
 **Observaciones:** El anillo interior es la plataforma que usa cada persona y el exterior su género favorito dentro de esa plataforma. Se puede dar clic en una plataforma para verla sola.
 
@@ -350,7 +335,6 @@ DESCRIPCION_PLATAFORMAS = """
 """
 
 
-# Función del Gráfico 10 (del notebook)
 def grafica_radar(df):
     datos = df.dropna(subset=["Efecto de la música"])
     promedios = datos.groupby("Efecto de la música")[PADECIMIENTOS].mean()
@@ -373,51 +357,89 @@ def grafica_radar(df):
     return fig
 
 
-# Descripción correspondiente al Gráfico 10
 DESCRIPCION_RADAR = """
 **Observaciones:** Promedio de los cuatro padecimientos para cada grupo: quienes dicen que la música les ayuda, que no les cambia nada o que los empeora. Usa los mismos colores del gráfico 3.
 
 **Conclusión:** Las 17 personas que dicen que la música las empeora tienen los promedios más altos en los cuatro padecimientos, sobre todo en depresión (7.2, contra 4.9 de quienes dicen que les ayuda). Quienes no notan efecto son los que califican más bajo su ansiedad (5.1). El grupo de "empeora" es muy pequeño, pero es el que más se separa del resto.
 """
 
-# 4. Aplicación Dash
+# 4. Aplicación Dash y estilos
 app = Dash(__name__)
 
-TITULO_GRAFICO_1 = "Edad de las personas que respondieron la encuesta"
-TITULO_GRAFICO_2 = "Género favorito de cada persona"
-TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
-TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)"
-TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
-TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al día"
-TITULO_GRAFICO_7 = "Músicos y no músicos: cómo califican cada padecimiento"
-TITULO_GRAFICO_8 = "Qué tan seguido escuchan cada género"
-TITULO_GRAFICO_9 = "Plataforma que usan y género favorito dentro de cada una"
-TITULO_GRAFICO_10 = "Perfil promedio de salud mental según el efecto que reportan de la música"
+GRAFICOS = {
+    "1. Edad de las personas que respondieron la encuesta": (grafica_edad, DESCRIPCION_EDAD),
+    "2. Género favorito de cada persona": (grafica_generos, DESCRIPCION_GENEROS),
+    "3. ¿Cómo sienten que la música afecta su salud mental?": (grafica_efecto, DESCRIPCION_EFECTO),
+    "4. Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)": (grafica_padecimientos, DESCRIPCION_PADECIMIENTOS),
+    "5. Promedio de cada padecimiento según el género favorito": (grafica_heatmap, DESCRIPCION_HEATMAP),
+    "6. Promedio de cada padecimiento según las horas de música al día": (grafica_horas, DESCRIPCION_HORAS),
+    "7. Músicos y no músicos: cómo califican cada padecimiento": (grafica_musicos, DESCRIPCION_MUSICOS),
+    "8. Qué tan seguido escuchan cada género": (grafica_frecuencia, DESCRIPCION_FRECUENCIA),
+    "9. Plataforma que usan y género favorito dentro de cada una": (grafica_plataformas, DESCRIPCION_PLATAFORMAS),
+    "10. Perfil promedio de salud mental según el efecto que reportan de la música": (grafica_radar, DESCRIPCION_RADAR),
+}
+
+TARJETA_ESTILO = {
+    "backgroundColor": "#FFFFFF",
+    "borderRadius": "12px",
+    "padding": "24px",
+    "marginBottom": "20px",
+    "boxShadow": "0 2px 10px rgba(0, 0, 0, 0.05)",
+    "border": "1px solid #EAEAEA",
+}
 
 app.layout = html.Div([
-    html.H3("Actividad Dashboard con Dash y Plotly"),
-    html.H5("Frida Arcadia Luna | A01711615"),
-    html.H5("Hyrum Reyes Jimenez | A01711914"),
-    dcc.Dropdown(
-        id="graphs",
-        options=[
-            TITULO_GRAFICO_1,
-            TITULO_GRAFICO_2,
-            TITULO_GRAFICO_3,
-            TITULO_GRAFICO_4,
-            TITULO_GRAFICO_5,
-            TITULO_GRAFICO_6,
-            TITULO_GRAFICO_7,
-            TITULO_GRAFICO_8,
-            TITULO_GRAFICO_9,
-            TITULO_GRAFICO_10,
-        ],
-        value=TITULO_GRAFICO_1,
-        clearable=False,
-    ),
-    dcc.Graph(id="grafico-salida"),
-    dcc.Markdown(id="descripcion-salida"),
-], style={"maxWidth": "1000px", "margin": "0 auto", "fontFamily": "Arial"})
+    html.Div([
+        # Encabezado
+        html.Div([
+            html.Span(
+                "ENCUESTA MXMH · MÚSICA Y SALUD MENTAL",
+                style={"fontSize": "12px", "fontWeight": "bold", "letterSpacing": "1px", "color": MONO[4]}
+            ),
+            html.H2(
+                "Actividad Dashboard con Dash y Plotly",
+                style={"margin": "6px 0 14px 0", "color": "#1F1F1F", "fontSize": "26px"}
+            ),
+            html.Div([
+                html.Span("Frida Arcadia Luna · A01711615", style={"marginRight": "24px"}),
+                html.Span("Hyrum Reyes Jimenez · A01711914"),
+            ], style={"fontSize": "14px", "color": "#555555"}),
+        ], style={**TARJETA_ESTILO, "borderTop": f"5px solid {MONO[4]}"}),
+
+        # Selector de gráfico
+        html.Div([
+            html.Label(
+                "Selecciona una visualización:",
+                style={"display": "block", "fontWeight": "600", "marginBottom": "8px", "color": "#333333", "fontSize": "14px"}
+            ),
+            dcc.Dropdown(
+                id="graphs",
+                options=list(GRAFICOS.keys()),
+                value=list(GRAFICOS.keys())[0],
+                clearable=False,
+                style={"fontSize": "15px"},
+            ),
+        ], style={**TARJETA_ESTILO, "padding": "18px 24px"}),
+
+        # Contenedor del gráfico
+        html.Div([
+            dcc.Graph(id="grafico-salida", config={"displaylogo": False}),
+        ], style={**TARJETA_ESTILO, "padding": "16px"}),
+
+        # Contenedor de observaciones y conclusión
+        html.Div([
+            dcc.Markdown(
+                id="descripcion-salida",
+                style={"fontSize": "15px", "lineHeight": "1.65", "color": "#2B2B2B", "margin": "0"}
+            ),
+        ], style={**TARJETA_ESTILO, "borderLeft": f"5px solid {MONO[4]}", "backgroundColor": "#FCFAFF"}),
+
+    ], style={"maxWidth": "1020px", "margin": "0 auto", "padding": "28px 16px"}),
+], style={
+    "backgroundColor": "#F4F5F8",
+    "minHeight": "100vh",
+    "fontFamily": "Segoe UI, Arial, sans-serif",
+})
 
 
 @app.callback(
@@ -426,26 +448,9 @@ app.layout = html.Div([
     Input("graphs", "value"),
 )
 def actualizar_dashboard(grafico_seleccionado):
-    if grafico_seleccionado == TITULO_GRAFICO_1:
-        return grafica_edad(df), DESCRIPCION_EDAD
-    if grafico_seleccionado == TITULO_GRAFICO_2:
-        return grafica_generos(df), DESCRIPCION_GENEROS
-    if grafico_seleccionado == TITULO_GRAFICO_3:
-        return grafica_efecto(df), DESCRIPCION_EFECTO
-    if grafico_seleccionado == TITULO_GRAFICO_4:
-        return grafica_padecimientos(df), DESCRIPCION_PADECIMIENTOS
-    if grafico_seleccionado == TITULO_GRAFICO_5:
-        return grafica_heatmap(df), DESCRIPCION_HEATMAP
-    if grafico_seleccionado == TITULO_GRAFICO_6:
-        return grafica_horas(df), DESCRIPCION_HORAS
-    if grafico_seleccionado == TITULO_GRAFICO_7:
-        return grafica_musicos(df), DESCRIPCION_MUSICOS
-    if grafico_seleccionado == TITULO_GRAFICO_8:
-        return grafica_frecuencia(df), DESCRIPCION_FRECUENCIA
-    if grafico_seleccionado == TITULO_GRAFICO_9:
-        return grafica_plataformas(df), DESCRIPCION_PLATAFORMAS
-    if grafico_seleccionado == TITULO_GRAFICO_10:
-        return grafica_radar(df), DESCRIPCION_RADAR
+    funcion_grafica, descripcion = GRAFICOS.get(grafico_seleccionado, (None, ""))
+    if funcion_grafica:
+        return funcion_grafica(df), descripcion
     return go.Figure(), ""
 
 

@@ -277,6 +277,41 @@ DESCRIPCION_MUSICOS = """
 **Conclusión:** Las diferencias van de 0.0 a 0.2 puntos en los cuatro padecimientos y las formas de los violines casi se enciman. En esta encuesta, tocar un instrumento no se asocia con calificar distinto la salud mental. Hay 235 personas que tocan y 497 que no.
 """
 
+# Función del Gráfico 8 (del notebook)
+def grafica_frecuencia(df):
+    orden = ["Nunca", "Rara vez", "A veces", "Muy seguido"]
+    filas = []
+    for genero in GENEROS.values():
+        pct = df[f"Frecuencia: {genero}"].value_counts(normalize=True).reindex(orden, fill_value=0)
+        for frec, valor in pct.items():
+            filas.append({"Género": genero, "Frecuencia": frec, "Porcentaje": valor})
+    largo = pd.DataFrame(filas)
+    orden_generos = (largo[largo["Frecuencia"] == "Muy seguido"]
+                     .sort_values("Porcentaje", ascending=False)["Género"].tolist())
+    fig = px.bar(
+        largo, x="Porcentaje", y="Género", color="Frecuencia", orientation="h",
+        category_orders={"Frecuencia": orden, "Género": orden_generos},
+        color_discrete_map=dict(zip(orden, [MONO[1], MONO[2], MONO[4], MONO[6]])),
+        title="Qué tan seguido escuchan cada género",
+    )
+    fig.update_traces(hovertemplate="%{y}<br>%{fullData.name}: %{x:.0%}<extra></extra>")
+    top = orden_generos[0]
+    valor = largo.query("Género == @top and Frecuencia == 'Muy seguido'")["Porcentaje"].iloc[0]
+    fig.add_annotation(x=1.0, y=top, text=f"{valor:.0%} escucha {top}<br>muy seguido", showarrow=False,
+                       xanchor="left", xshift=8, font=dict(color=MONO[6]))
+    fig.update_layout(barmode="stack", xaxis=dict(tickformat=".0%", title=None, range=[0, 1]), yaxis_title=None,
+                      legend=dict(orientation="h", y=1.08, x=0, title=None), height=600,
+                      margin=dict(r=150))
+    return fig
+
+
+# Descripción correspondiente al Gráfico 8
+DESCRIPCION_FRECUENCIA = """
+**Observaciones:** Para cada género, qué porcentaje de las personas lo escucha nunca, rara vez, a veces o muy seguido. Es una escala ordenada, por eso va en tonos del mismo morado. Los géneros están ordenados por el porcentaje de "muy seguido".
+
+**Conclusión:** Rock y Pop son los que más se escuchan: el 45% escucha Rock muy seguido y el 38% Pop. En el otro extremo, Gospel (73% nunca), Latina (60%) y K-pop (57%) son los que más personas nunca escuchan. Coincide con el gráfico 2: la muestra está cargada hacia rock y pop.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -287,6 +322,7 @@ TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (esc
 TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
 TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al día"
 TITULO_GRAFICO_7 = "Músicos y no músicos: cómo califican cada padecimiento"
+TITULO_GRAFICO_8 = "Qué tan seguido escuchan cada género"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -302,6 +338,7 @@ app.layout = html.Div([
             TITULO_GRAFICO_5,
             TITULO_GRAFICO_6,
             TITULO_GRAFICO_7,
+            TITULO_GRAFICO_8,
         ],
         value=TITULO_GRAFICO_1,
         clearable=False,
@@ -331,6 +368,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_horas(df), DESCRIPCION_HORAS
     if grafico_seleccionado == TITULO_GRAFICO_7:
         return grafica_musicos(df), DESCRIPCION_MUSICOS
+    if grafico_seleccionado == TITULO_GRAFICO_8:
+        return grafica_frecuencia(df), DESCRIPCION_FRECUENCIA
     return go.Figure(), ""
 
 

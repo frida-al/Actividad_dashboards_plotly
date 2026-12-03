@@ -158,6 +158,7 @@ DESCRIPCION_EFECTO = """
 **Conclusión:** 542 personas (74.5%) dicen que la música les ayuda y solo 17 (2.3%) dicen que las empeora. Casi una de cada cuatro no nota ningún efecto. Para la mayoría de quienes respondieron, la música es algo positivo. Ocho personas no contestaron esta pregunta.
 """
 
+
 # Función del Gráfico 4 (del notebook)
 def grafica_padecimientos(df):
     largo = df.melt(value_vars=PADECIMIENTOS, var_name="Padecimiento", value_name="Calificación")
@@ -182,6 +183,35 @@ DESCRIPCION_PADECIMIENTOS = """
 **Conclusión:** La ansiedad es la que califican más alto: promedio de 5.8, y la mitad de las personas se pone 6 o más. Le siguen depresión (4.8), insomnio (3.7) y TOC (2.6). El 49% se califica con 7 o más en ansiedad, mientras que en TOC solo el 13% llega a ese nivel.
 """
 
+
+# Función del Gráfico 5 (del notebook)
+def grafica_heatmap(df):
+    tabla = df.groupby("Género favorito")[PADECIMIENTOS].mean()
+    n = df["Género favorito"].value_counts()
+    tabla = tabla.sort_values("Ansiedad", ascending=False)
+    tabla.index = [f"{g} ({n[g]})" for g in tabla.index]
+    fig = px.imshow(
+        tabla, text_auto=".1f", aspect="auto", zmin=0, zmax=10,
+        color_continuous_scale=MONO, labels=dict(x="Padecimiento", y="Género favorito", color="Promedio"),
+        title="Promedio de cada padecimiento según el género favorito",
+    )
+    fig.update_traces(hovertemplate="Género: %{y}<br>%{x}: %{z:.1f}<extra></extra>")
+    fig.update_xaxes(side="top", title=None)
+    fig.add_annotation(
+        text="Entre paréntesis, cuántas personas eligieron ese género. Los que tienen menos de 20 se leen con cuidado.",
+        xref="paper", yref="paper", x=0, y=-0.06, showarrow=False, xanchor="left", font=dict(size=11, color="#666"),
+    )
+    fig.update_layout(height=620, margin=dict(t=120))
+    return fig
+
+
+# Descripción correspondiente al Gráfico 5
+DESCRIPCION_HEATMAP = """
+**Observaciones:** Mapa de calor con el promedio de cada padecimiento para las personas de cada género favorito. Más oscuro significa calificación más alta. Los géneros están ordenados de mayor a menor ansiedad.
+
+**Conclusión:** Entre los géneros con suficientes personas, Folk tiene la ansiedad promedio más alta (6.6), Hip hop la depresión más alta (5.8) y Metal el insomnio más alto (4.6). Clásica es el grupo con menos ansiedad (4.9), junto con R&B y Rap. Lofi sale alto en casi todo, pero son solo 10 personas. Las diferencias entre géneros son de uno o dos puntos y los grupos tienen tamaños muy distintos.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -189,6 +219,7 @@ TITULO_GRAFICO_1 = "Edad de las personas que respondieron la encuesta"
 TITULO_GRAFICO_2 = "Género favorito de cada persona"
 TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
 TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)"
+TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -196,7 +227,13 @@ app.layout = html.Div([
     html.H5("Hyrum Reyes Jimenez | A01711914"),
     dcc.Dropdown(
         id="graphs",
-        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2, TITULO_GRAFICO_3, TITULO_GRAFICO_4],
+        options=[
+            TITULO_GRAFICO_1,
+            TITULO_GRAFICO_2,
+            TITULO_GRAFICO_3,
+            TITULO_GRAFICO_4,
+            TITULO_GRAFICO_5,
+        ],
         value=TITULO_GRAFICO_1,
         clearable=False,
     ),
@@ -219,6 +256,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_efecto(df), DESCRIPCION_EFECTO
     if grafico_seleccionado == TITULO_GRAFICO_4:
         return grafica_padecimientos(df), DESCRIPCION_PADECIMIENTOS
+    if grafico_seleccionado == TITULO_GRAFICO_5:
+        return grafica_heatmap(df), DESCRIPCION_HEATMAP
     return go.Figure(), ""
 
 

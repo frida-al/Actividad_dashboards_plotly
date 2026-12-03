@@ -212,6 +212,41 @@ DESCRIPCION_HEATMAP = """
 **Conclusión:** Entre los géneros con suficientes personas, Folk tiene la ansiedad promedio más alta (6.6), Hip hop la depresión más alta (5.8) y Metal el insomnio más alto (4.6). Clásica es el grupo con menos ansiedad (4.9), junto con R&B y Rap. Lofi sale alto en casi todo, pero son solo 10 personas. Las diferencias entre géneros son de uno o dos puntos y los grupos tienen tamaños muy distintos.
 """
 
+# Función del Gráfico 6 (del notebook)
+def grafica_horas(df):
+    rangos = pd.cut(
+        df["Horas al día"], bins=[-0.01, 1, 2, 3, 5, 8, 24],
+        labels=["1 o menos", "1 a 2", "2 a 3", "3 a 5", "5 a 8", "Más de 8"],
+    )
+    tabla = df.groupby(rangos, observed=True)[PADECIMIENTOS].mean()
+    n = df.groupby(rangos, observed=True).size()
+    largo = tabla.reset_index().melt(id_vars="Horas al día", var_name="Padecimiento", value_name="Promedio")
+    largo["Personas"] = largo["Horas al día"].map(n).astype(int)
+    fig = px.line(
+        largo, x="Horas al día", y="Promedio", color="Padecimiento", markers=True,
+        color_discrete_map=ANALOGO, custom_data=["Personas"],
+        title="Promedio de cada padecimiento según las horas de música al día",
+    )
+    fig.update_traces(
+        line_width=3, marker_size=9,
+        hovertemplate="%{fullData.name}<br>Horas al día: %{x}<br>Promedio: %{y:.1f}<br>Personas en el grupo: %{customdata[0]}<extra></extra>",
+    )
+    maximo = tabla["Ansiedad"].idxmax()
+    fig.add_annotation(
+        x=maximo, y=tabla.loc[maximo, "Ansiedad"], text=f"Ansiedad más alta: {tabla.loc[maximo, 'Ansiedad']:.1f}",
+        showarrow=True, arrowhead=2, ay=-40, font=dict(color=ANALOGO["Ansiedad"]),
+    )
+    fig.update_layout(yaxis=dict(range=[0, 10], title="Promedio (0 a 10)"), xaxis_title="Horas de música al día")
+    return fig
+
+
+# Descripción correspondiente al Gráfico 6
+DESCRIPCION_HORAS = """
+**Observaciones:** Promedio de cada padecimiento agrupando a las personas por cuántas horas escuchan música al día. Al pasar el cursor se ve cuántas personas hay en cada grupo.
+
+**Conclusión:** Mientras más horas de música al día, los promedios tienden a subir. Quienes escuchan una hora o menos califican su ansiedad en 5.4 y su depresión en 4.2; quienes escuchan más de 8 horas llegan a 6.4 y 6.1. El grupo de 5 a 8 horas rompe un poco la tendencia y el de más de 8 horas tiene solo 43 personas. Con estos datos no se puede saber si escuchar más música va de la mano con sentirse peor o si quien se siente peor busca más la música.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -220,6 +255,7 @@ TITULO_GRAFICO_2 = "Género favorito de cada persona"
 TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
 TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)"
 TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
+TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al día"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -233,6 +269,7 @@ app.layout = html.Div([
             TITULO_GRAFICO_3,
             TITULO_GRAFICO_4,
             TITULO_GRAFICO_5,
+            TITULO_GRAFICO_6,
         ],
         value=TITULO_GRAFICO_1,
         clearable=False,
@@ -258,6 +295,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_padecimientos(df), DESCRIPCION_PADECIMIENTOS
     if grafico_seleccionado == TITULO_GRAFICO_5:
         return grafica_heatmap(df), DESCRIPCION_HEATMAP
+    if grafico_seleccionado == TITULO_GRAFICO_6:
+        return grafica_horas(df), DESCRIPCION_HORAS
     return go.Figure(), ""
 
 

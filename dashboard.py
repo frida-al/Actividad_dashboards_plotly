@@ -58,6 +58,7 @@ df = cargar_datos()
 MONO = ["#F1ECFA", "#D6C6F0", "#B49BE2", "#8E6DD0", "#6A47B5", "#4B2F8A", "#2E1B57"]
 AZUL = "#3B5BA5"
 AMBAR = "#D99A2B"
+COMPLEMENTARIO = {"No": AZUL, "Sí": AMBAR}
 TRIADICO = {"Mejora": "#5E9E45", "Sin efecto": AZUL, "Empeora": "#C2416E"}
 ANALOGO = {"Ansiedad": "#2B8CBE", "Depresión": "#3B5BA5", "Insomnio": "#6248B0", "TOC": "#9145A8"}
 PADECIMIENTOS = ["Ansiedad", "Depresión", "Insomnio", "TOC"]
@@ -212,6 +213,7 @@ DESCRIPCION_HEATMAP = """
 **Conclusión:** Entre los géneros con suficientes personas, Folk tiene la ansiedad promedio más alta (6.6), Hip hop la depresión más alta (5.8) y Metal el insomnio más alto (4.6). Clásica es el grupo con menos ansiedad (4.9), junto con R&B y Rap. Lofi sale alto en casi todo, pero son solo 10 personas. Las diferencias entre géneros son de uno o dos puntos y los grupos tienen tamaños muy distintos.
 """
 
+
 # Función del Gráfico 6 (del notebook)
 def grafica_horas(df):
     rangos = pd.cut(
@@ -247,6 +249,34 @@ DESCRIPCION_HORAS = """
 **Conclusión:** Mientras más horas de música al día, los promedios tienden a subir. Quienes escuchan una hora o menos califican su ansiedad en 5.4 y su depresión en 4.2; quienes escuchan más de 8 horas llegan a 6.4 y 6.1. El grupo de 5 a 8 horas rompe un poco la tendencia y el de más de 8 horas tiene solo 43 personas. Con estos datos no se puede saber si escuchar más música va de la mano con sentirse peor o si quien se siente peor busca más la música.
 """
 
+
+# Función del Gráfico 7 (del notebook)
+def grafica_musicos(df):
+    largo = df.melt(id_vars="Toca un instrumento", value_vars=PADECIMIENTOS,
+                    var_name="Padecimiento", value_name="Calificación").dropna()
+    fig = px.violin(
+        largo, x="Padecimiento", y="Calificación", color="Toca un instrumento", box=True,
+        color_discrete_map=COMPLEMENTARIO, category_orders={"Toca un instrumento": ["Sí", "No"]},
+        violinmode="group", points=False,
+        title="Músicos y no músicos: cómo califican cada padecimiento",
+    )
+    fig.update_traces(meanline_visible=True, hoverinfo="y", spanmode="hard")
+    promedios = df.groupby("Toca un instrumento")[PADECIMIENTOS].mean()
+    for pad in PADECIMIENTOS:
+        dif = promedios.loc["Sí", pad] - promedios.loc["No", pad]
+        fig.add_annotation(x=pad, y=11.2, text=f"Diferencia {dif:+.1f}", showarrow=False, font=dict(size=12))
+    fig.update_layout(yaxis=dict(range=[-0.5, 11.8], dtick=2), xaxis_title=None,
+                      legend_title_text="¿Toca un instrumento?")
+    return fig
+
+
+# Descripción correspondiente al Gráfico 7
+DESCRIPCION_MUSICOS = """
+**Observaciones:** Distribución de cada padecimiento separando a quienes tocan un instrumento (ámbar) de quienes no (azul), con un esquema complementario para que los dos grupos contrasten. Arriba de cada par va la diferencia de promedios (músicos menos no músicos).
+
+**Conclusión:** Las diferencias van de 0.0 a 0.2 puntos en los cuatro padecimientos y las formas de los violines casi se enciman. En esta encuesta, tocar un instrumento no se asocia con calificar distinto la salud mental. Hay 235 personas que tocan y 497 que no.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
@@ -256,6 +286,7 @@ TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
 TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)"
 TITULO_GRAFICO_5 = "Promedio de cada padecimiento según el género favorito"
 TITULO_GRAFICO_6 = "Promedio de cada padecimiento según las horas de música al día"
+TITULO_GRAFICO_7 = "Músicos y no músicos: cómo califican cada padecimiento"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -270,6 +301,7 @@ app.layout = html.Div([
             TITULO_GRAFICO_4,
             TITULO_GRAFICO_5,
             TITULO_GRAFICO_6,
+            TITULO_GRAFICO_7,
         ],
         value=TITULO_GRAFICO_1,
         clearable=False,
@@ -297,6 +329,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_heatmap(df), DESCRIPCION_HEATMAP
     if grafico_seleccionado == TITULO_GRAFICO_6:
         return grafica_horas(df), DESCRIPCION_HORAS
+    if grafico_seleccionado == TITULO_GRAFICO_7:
+        return grafica_musicos(df), DESCRIPCION_MUSICOS
     return go.Figure(), ""
 
 

@@ -59,6 +59,8 @@ MONO = ["#F1ECFA", "#D6C6F0", "#B49BE2", "#8E6DD0", "#6A47B5", "#4B2F8A", "#2E1B
 AZUL = "#3B5BA5"
 AMBAR = "#D99A2B"
 TRIADICO = {"Mejora": "#5E9E45", "Sin efecto": AZUL, "Empeora": "#C2416E"}
+ANALOGO = {"Ansiedad": "#2B8CBE", "Depresión": "#3B5BA5", "Insomnio": "#6248B0", "TOC": "#9145A8"}
+PADECIMIENTOS = ["Ansiedad", "Depresión", "Insomnio", "TOC"]
 
 pio.templates["mxmh"] = go.layout.Template(
     layout=dict(
@@ -156,12 +158,37 @@ DESCRIPCION_EFECTO = """
 **Conclusión:** 542 personas (74.5%) dicen que la música les ayuda y solo 17 (2.3%) dicen que las empeora. Casi una de cada cuatro no nota ningún efecto. Para la mayoría de quienes respondieron, la música es algo positivo. Ocho personas no contestaron esta pregunta.
 """
 
+# Función del Gráfico 4 (del notebook)
+def grafica_padecimientos(df):
+    largo = df.melt(value_vars=PADECIMIENTOS, var_name="Padecimiento", value_name="Calificación")
+    fig = px.box(
+        largo, x="Padecimiento", y="Calificación", color="Padecimiento",
+        color_discrete_map=ANALOGO, points="outliers",
+        title="Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)",
+    )
+    fig.update_traces(boxmean=True, hovertemplate="%{x}<br>Calificación: %{y}<extra></extra>")
+    promedios = df[PADECIMIENTOS].mean()
+    for pad, prom in promedios.items():
+        fig.add_annotation(x=pad, y=10.9, text=f"Promedio {prom:.1f}", showarrow=False,
+                           font=dict(color=ANALOGO[pad]))
+    fig.update_layout(showlegend=False, yaxis=dict(range=[-0.5, 11.5], dtick=2), xaxis_title=None)
+    return fig
+
+
+# Descripción correspondiente al Gráfico 4
+DESCRIPCION_PADECIMIENTOS = """
+**Observaciones:** Cada caja resume cómo calificaron las personas su ansiedad, depresión, insomnio y TOC del 0 al 10. La línea dentro de la caja es la mediana y la punteada el promedio. Se usa un esquema análogo porque las cuatro son variables del mismo tipo.
+
+**Conclusión:** La ansiedad es la que califican más alto: promedio de 5.8, y la mitad de las personas se pone 6 o más. Le siguen depresión (4.8), insomnio (3.7) y TOC (2.6). El 49% se califica con 7 o más en ansiedad, mientras que en TOC solo el 13% llega a ese nivel.
+"""
+
 # 4. Aplicación Dash
 app = Dash(__name__)
 
 TITULO_GRAFICO_1 = "Edad de las personas que respondieron la encuesta"
 TITULO_GRAFICO_2 = "Género favorito de cada persona"
 TITULO_GRAFICO_3 = "¿Cómo sienten que la música afecta su salud mental?"
+TITULO_GRAFICO_4 = "Cómo califican su ansiedad, depresión, insomnio y TOC (escala 0 a 10)"
 
 app.layout = html.Div([
     html.H3("Actividad Dashboard con Dash y Plotly"),
@@ -169,7 +196,7 @@ app.layout = html.Div([
     html.H5("Hyrum Reyes Jimenez | A01711914"),
     dcc.Dropdown(
         id="graphs",
-        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2, TITULO_GRAFICO_3],
+        options=[TITULO_GRAFICO_1, TITULO_GRAFICO_2, TITULO_GRAFICO_3, TITULO_GRAFICO_4],
         value=TITULO_GRAFICO_1,
         clearable=False,
     ),
@@ -190,6 +217,8 @@ def actualizar_dashboard(grafico_seleccionado):
         return grafica_generos(df), DESCRIPCION_GENEROS
     if grafico_seleccionado == TITULO_GRAFICO_3:
         return grafica_efecto(df), DESCRIPCION_EFECTO
+    if grafico_seleccionado == TITULO_GRAFICO_4:
+        return grafica_padecimientos(df), DESCRIPCION_PADECIMIENTOS
     return go.Figure(), ""
 
 
